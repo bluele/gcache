@@ -105,7 +105,7 @@ func (c *SimpleCache) GetIFPresent(key interface{}) (interface{}, error) {
 	if err == KeyNotFoundError {
 		return c.getWithLoader(key, false)
 	}
-	return v, nil
+	return v, err
 }
 
 func (c *SimpleCache) get(key interface{}, onLoad bool) (interface{}, error) {

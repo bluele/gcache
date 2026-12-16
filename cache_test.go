@@ -3,6 +3,7 @@ package gcache
 import (
 	"bytes"
 	"encoding/gob"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -202,6 +203,23 @@ func TestLoaderPurgeVisitorFunc(t *testing.T) {
 			t.Logf("%s: loaderCounter: %d", test.name, loaderCounter)
 			t.Errorf("%s: load != evict+purge", test.name)
 		}
+	}
+}
+
+func TestGetIFPresentDeserializeError(t *testing.T) {
+	want := errors.New("cannot decode cached value")
+	for _, cacheType := range []string{TYPE_SIMPLE, TYPE_LRU, TYPE_LFU, TYPE_ARC} {
+		t.Run(cacheType, func(t *testing.T) {
+			cache := New(2).EvictType(cacheType).DeserializeFunc(
+				func(_, _ interface{}) (interface{}, error) { return nil, want },
+			).Build()
+			if err := cache.Set("key", "value"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := cache.GetIFPresent("key"); err != want {
+				t.Errorf("GetIFPresent error = %v, want %v", err, want)
+			}
+		})
 	}
 }
 
